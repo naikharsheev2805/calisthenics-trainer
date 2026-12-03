@@ -177,10 +177,23 @@
   }
 
   /* ---------------------------------------------------------- theme */
+  /* With no palette chosen, the app follows the time of day. */
+  function timeTheme() {
+    var h = new Date().getHours();
+    if (h >= 5 && h < 11) return "sky";
+    if (h >= 11 && h < 17) return "butter";
+    if (h >= 17 && h < 21) return "peach";
+    return "claude-dark";
+  }
+  var sessionOpen = false;
+  function setSession(on) {
+    sessionOpen = !!on;
+    document.body.classList.toggle("in-session", sessionOpen);
+  }
   function applyTheme() {
     var root = document.documentElement;
     var known = THEMES.some(function (t) { return t.id === state.profile.palette; });
-    var theme = known ? state.profile.palette : "claude-dark";
+    var theme = known ? state.profile.palette : timeTheme();
     root.setAttribute("data-theme", theme);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--bg").trim() || "#262624");
@@ -295,6 +308,15 @@
   }
 
   /* ----------------------------------------------------------- today */
+  /* A short form cue for today, from the library item matching this level's focus. */
+  function cueHint(L) {
+    var pick = null;
+    D.LIBRARY.forEach(function (it) { if (!pick && it.focus === L.focus) pick = it; });
+    pick = pick || D.LIBRARY[0];
+    var doy = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+    return { name: pick.name, cue: pick.cues[doy % pick.cues.length] };
+  }
+
   function renderToday() {
     var now = new Date();
     var t = today();
@@ -324,10 +346,12 @@
         ? ""
         : '<button class="btn btn-tinted btn-block" data-action="set-type" data-type="' + plan.type + '">Log ' + (plan.type === "walk" ? "a walk" : "today's session") + "</button>");
 
+    var hint = cueHint(L);
     return banner() +
       '<div class="today-head"><div><p class="eyebrow">' + esc(greet) + " · " + esc(now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })) + "</p></div>" +
       '<button class="icon-link" data-action="go-settings" aria-label="Settings">' + icon("settings") + "</button></div>" +
 
+      '<section class="card hint-card"><p class="eyebrow">Next session · ' + esc(hint.name) + "</p><p>" + esc(hint.cue) + "</p></section>" +
       '<section class="hero"><p class="eyebrow">Current level</p>' +
       "<h1>Level " + cur + "</h1><p class=\"stat-sub\"><strong>" + esc(L.title) + "</strong></p>" +
       '<p class="lede">' + esc(L.objective) + "</p>" +
@@ -345,7 +369,7 @@
   /* ------------------------------------------------------------ levels */
   function renderLevels() {
     var cur = currentId();
-    var html = pageHead("Levels", "Level " + cur + " of 100 · " + doneCount() + " completed");
+    var html = pageHead("Levels", "Level " + cur + " of 100 · " + doneCount() + " completed") + skyCard();
     D.WORLDS.forEach(function (w) {
       var open = cur >= (w.id - 1) * 10 + 1 && cur <= w.id * 10;
       var nodes = "";
@@ -417,6 +441,64 @@
     if (!draft.date) draft.date = today();
   }
 
+  /* ---------------------------------------------------- rest timer */
+  var rest = null; /* { total, end } while a rest is running */
+  var RING_C = 2 * Math.PI * 52;
+  function fmtSec(n) { var m = Math.floor(n / 60), r = n % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
+  function restCard() {
+    var left = rest ? Math.max(0, Math.ceil((rest.end - Date.now()) / 1000)) : 0;
+    var pct = rest ? left / rest.total : 1;
+    return '<section class="card rest-card"><p class="eyebrow">Rest between sets</p>' +
+      '<div class="rest-body"><svg class="rest-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/>' +
+      '<circle class="arc" cx="60" cy="60" r="52" stroke-dasharray="' + RING_C.toFixed(1) + '" stroke-dashoffset="' + (RING_C * (1 - pct)).toFixed(1) + '"/></svg>' +
+      '<div class="rest-time" id="rest-time" aria-live="polite">' + (rest ? fmtSec(left) : "Ready") + "</div></div>" +
+      '<div class="rest-actions">' + [60, 90, 120].map(function (v) {
+        return '<button class="btn btn-tinted" data-action="rest-start" data-v="' + v + '">' + v + " s</button>";
+      }).join("") + (rest ? '<button class="btn" data-action="rest-stop">Stop</button>' : "") + "</div></section>";
+  }
+  function tickRest() {
+    if (!rest) return;
+    var left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+    if (left <= 0) {
+      rest = null;
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      if ((location.hash || "#today") === "#train") route();
+      return;
+    }
+    var el = document.getElementById("rest-time"), arc = document.querySelector(".rest-ring .arc");
+    if (el) el.textContent = fmtSec(left);
+    if (arc) arc.setAttribute("stroke-dashoffset", (RING_C * (1 - left / rest.total)).toFixed(1));
+  }
+
+  /* ---------------------------------------------------- weekly recap */
+  function weekSessions() {
+    var t = today(), mon = iso(mondayOf(new Date()));
+    return state.sessions.filter(function (s) { return dayDiff(mon, s.date) >= 0 && dayDiff(s.date, t) >= 0; });
+  }
+  function recapText() {
+    var list = weekSessions(), strength = list.filter(function (s) { return s.type !== "walk"; });
+    var counted = strength.filter(function (s) { return s.passes && s.passes.length; }).length;
+    var best = null;
+    strength.forEach(function (s) {
+      (s.entries || []).forEach(function (e) {
+        var m = String(e.reps || "").match(/\d+/);
+        if (e.form === "clean" && /push-up/i.test(e.exercise || "") && m && (best === null || +m[0] > best)) best = +m[0];
+      });
+    });
+    var focus = !list.length ? "Start with one session this week."
+      : strength.length < 2 ? "Aim for two strength sessions next week."
+      : "Keep the rhythm and add one clean rep to your best set.";
+    return "This week: " + list.length + " session" + (list.length === 1 ? "" : "s") + ", " + counted + " counted" +
+      (best !== null ? ", best clean push-ups " + best : "") + ". Next week: " + focus;
+  }
+  function recapCard() {
+    return '<section class="card recap"><div class="recap-head"><p class="eyebrow">This week</p>' +
+      '<button class="btn btn-tinted" data-action="share-recap">Share</button></div>' +
+      '<div class="recap-stats"><div><span class="stat">' + weekSessions().length + '</span><p class="muted small">Sessions</p></div>' +
+      '<div><span class="stat">' + weekSessions().filter(function (s) { return s.passes && s.passes.length; }).length + '</span><p class="muted small">Counted</p></div></div>' +
+      '<p class="recap-focus">' + esc(recapText().split("Next week: ")[1]) + "</p></section>";
+  }
+
   function minLogDate() { var d = new Date(); return iso(addDays(d, -14)); }
 
   function renderTrain() {
@@ -453,6 +535,8 @@
       '<section class="card"><label class="field"><span>Day</span><input type="date" data-bind="date" min="' + minLogDate() + '" max="' + today() + '" value="' + esc(draft.date) + '"></label>' +
         '<p class="muted small">Missed a day? Pick it here, up to 14 days back.</p></section>' +
         '<section class="card"><label class="field"><span>Level</span><select data-bind="level">' + opts + "</select></label></section>" +
+      (sessionOpen ? '<p class="pill pill-ok session-pill">Session in progress · the scene is calmer while you train</p>' : '<button class="btn btn-tinted btn-block" data-action="begin-session">Begin session</button>') +
+      restCard() +
       '<section class="card"><p class="eyebrow">Exercises</p>' + rows + "</section>" +
       '<section class="card"><p class="eyebrow">Pass standards</p><p class="muted small" style="margin-bottom:8px">Tick only what you achieved cleanly.</p>' +
       '<div class="std-list">' + standards + "</div></section>" +
@@ -481,6 +565,7 @@
     var cleanForm = entries.every(function (e) { return e.form === "clean"; });
     var counts = status === "current" && allChecked && !draft.pain && cleanForm;
 
+    setSession(false);
     state.sessions.push({
       id: uid(), date: t, type: "strength", levelId: draft.levelId,
       entries: entries, checks: draft.checks, pain: draft.pain, notes: draft.notes,
@@ -551,6 +636,69 @@
       (list.length > 40 ? '<p class="muted small">Showing the latest 40 of ' + list.length + ".</p>" : "") + "</section>";
   }
 
+  /* ------------------------------------------------- night-sky map */
+  function starPos(i) {
+    var row = Math.floor((i - 1) / 10), col = (i - 1) % 10;
+    if (row % 2) col = 9 - col;
+    var j1 = (Math.sin(i * 12.9898) * 43758.5453) % 1, j2 = (Math.sin(i * 78.233) * 43758.5453) % 1;
+    return { x: 22 + col * 30 + Math.abs(j1) * 8 - 4, y: 26 + row * 30 + Math.abs(j2) * 8 - 4 };
+  }
+  function skyCard() {
+    var cur = currentId(), pts = [], lines = "", stars = "";
+    for (var i = 1; i <= 100; i++) {
+      var p = starPos(i), done = isDone(i);
+      pts[i] = p;
+      if (i > 1 && done && isDone(i - 1)) lines += "M" + pts[i - 1].x.toFixed(1) + " " + pts[i - 1].y.toFixed(1) + " L" + p.x.toFixed(1) + " " + p.y.toFixed(1) + " ";
+      var cls = done ? "star lit" : (i === cur ? "star now" : "star");
+      stars += '<circle class="' + cls + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (done ? 3.4 : (i === cur ? 3.8 : 1.8)) + '"><title>Level ' + i + "</title></circle>";
+    }
+    return '<section class="card sky-card"><p class="eyebrow">Your sky</p>' +
+      '<svg class="sky" viewBox="0 0 330 330" role="img" aria-label="Constellation map: ' + doneCount() + ' of 100 levels lit">' +
+      '<path class="sky-line" d="' + lines + '"/>' + stars + "</svg>" +
+      '<p class="muted small">Each star is a level. Pass it and it lights up, joined to the last one you passed.</p></section>';
+  }
+
+  /* ------------------------------------------------- milestone badges */
+  function longestStreak() {
+    var dates = [];
+    state.sessions.forEach(function (s) { if (dates.indexOf(s.date) < 0) dates.push(s.date); });
+    dates.sort();
+    var best = 0, run = 0, prev = null;
+    dates.forEach(function (d) {
+      run = prev && dayDiff(prev, d) === 1 ? run + 1 : 1;
+      if (run > best) best = run;
+      prev = d;
+    });
+    return best;
+  }
+  function badgeList() {
+    var push = bestClean(/push-up/i), pull = bestClean(/pull-up/i);
+    var worldDone = D.WORLDS.some(function (w) {
+      for (var i = (w.id - 1) * 10 + 1; i <= w.id * 10; i++) if (!isDone(i)) return false;
+      return true;
+    });
+    return [
+      { name: "First session", desc: "Logged your first session", ok: state.sessions.length >= 1 },
+      { name: "10 sessions", desc: "Logged ten sessions", ok: state.sessions.length >= 10 },
+      { name: "First clean pull-up", desc: "One strict pull-up, cleanly", ok: pull !== null && pull >= 1 },
+      { name: "10 clean push-ups", desc: "Ten clean push-ups in one set", ok: push !== null && push >= 10 },
+      { name: "First level", desc: "Completed a level", ok: doneCount() >= 1 },
+      { name: "Ten levels", desc: "Completed ten levels", ok: doneCount() >= 10 },
+      { name: "Two-week streak", desc: "Trained on 14 days in a row", ok: longestStreak() >= 14 },
+      { name: "First world", desc: "Finished a whole world", ok: worldDone }
+    ];
+  }
+  function badgesCard() {
+    var list = badgeList(), got = list.filter(function (b) { return b.ok; }).length;
+    var pins = list.map(function (b) {
+      return '<div class="pin ' + (b.ok ? "won" : "") + '" title="' + esc(b.desc) + '"><span class="pin-disc">' +
+        (b.ok ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg>') +
+        "</span><strong>" + esc(b.name) + '</strong><span class="muted small">' + esc(b.ok ? "Earned" : b.desc) + "</span></div>";
+    }).join("");
+    return '<section class="card"><div class="recap-head"><p class="eyebrow">Milestones</p><span class="muted small">' + got + " of " + list.length + "</span></div>" +
+      '<div class="pins">' + pins + "</div></section>";
+  }
+
   function renderProgress() {
     var t = today();
     var recent = state.sessions.filter(function (s) { var dd = dayDiff(s.date, t); return dd >= 0 && dd < 28; });
@@ -576,6 +724,8 @@
     var rec = state.recovery[t] || {};
 
     return banner() + pageHead("Progress", "Skills and consistency. No body weight, no appearance.") +
+      recapCard() +
+      badgesCard() +
       '<section class="card ring-card"><div class="ring-wrap"><canvas id="ring-canvas" aria-hidden="true"></canvas>' +
       '<div class="ring-label"><span class="stat">' + doneCount() + '</span><span class="muted small">of 100 levels</span></div></div></section>' +
 
@@ -602,7 +752,7 @@
   /* ----------------------------------------------------------- settings */
   function renderSettings() {
     var p = state.profile;
-    var palette = THEMES.some(function (t) { return t.id === p.palette; }) ? p.palette : "claude-dark";
+    var palette = THEMES.some(function (t) { return t.id === p.palette; }) ? p.palette : timeTheme();
     var swatches = THEMES.map(function (t) {
       return '<button class="swatch ' + (palette === t.id ? "on" : "") + '" data-action="set-palette" data-v="' + t.id + '"><i style="background:' + t.color + '"></i>' + esc(t.name) + "</button>";
     }).join("");
@@ -853,7 +1003,8 @@
     bg = { renderer: renderer, scene: scene, camera: camera, world: null, key: "", reduced: reduced, t: 0, styleIdx: STYLES.indexOf(nextBackdrop()), canvas: canvas };
     if (!reduced) setInterval(changeBackdrop, 45000);
     var loop = function () {
-      bg.t += reduced ? 0 : 0.003;
+      bg.speed = (bg.speed == null ? 1 : bg.speed) + ((sessionOpen ? 0.3 : 1) - (bg.speed == null ? 1 : bg.speed)) * 0.03;
+      bg.t += reduced ? 0 : 0.003 * bg.speed;
       if (bg.world) {
         bg.world.update(bg.t);
         bg.world.group.rotation.x = -pointer.y * 0.15;
@@ -1075,6 +1226,15 @@
       return go("train");
     }
     if (a === "chart-metric") { chartMetric = el.getAttribute("data-v"); return route(); }
+    if (a === "rest-start") { var secs = +el.getAttribute("data-v") || 60; rest = { total: secs, end: Date.now() + secs * 1000 }; return route(); }
+    if (a === "rest-stop") { rest = null; return route(); }
+    if (a === "begin-session") { setSession(true); return route(); }
+    if (a === "share-recap") {
+      var txt = recapText();
+      if (navigator.share) { navigator.share({ title: "My week", text: txt }).catch(function () {}); }
+      else if (navigator.clipboard) { navigator.clipboard.writeText(txt).catch(function () {}); }
+      return;
+    }
     if (a === "set-type") {
       ensureDraft();
       draft.type = el.getAttribute("data-type"); draft.message = null;
@@ -1168,6 +1328,8 @@
   });
 
   window.addEventListener("hashchange", route);
+  setInterval(tickRest, 250);
+  setInterval(applyTheme, 600000);
   initBackdrop();
   route();
 })();
