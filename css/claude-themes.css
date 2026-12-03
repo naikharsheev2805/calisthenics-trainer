@@ -1,0 +1,190 @@
+/* ==========================================================================
+   Visual language taken from the JEE-PYQ app: warm Claude-style surfaces,
+   Lora for headings, Inter for text, terracotta accent by default, and the
+   pastel themes (Mint, Lavender, Peach, Sky, Cotton candy, Butter, Ocean)
+   plus the dark Espresso and Aurora themes.
+   ========================================================================== */
+
+/* ---- Theme palettes ---------------------------------------------------- */
+:root[data-theme="claude-dark"] {
+  --bg: #262624; --surface: #30302e; --surface-2: #3a3a37; --text: #f0eee6; --muted: #a5a39a; --border: #434240;
+  --accent: #e3724d; --accent-ink: #1f1e1d; --accent-text: #f79773; --accent-soft: #3d2e27;
+  --ok: #8fc49f; --bad: #e8897a; color-scheme: dark;
+}
+:root[data-theme="espresso"] {
+  --bg: #1f1713; --surface: #2a201b; --surface-2: #372a23; --text: #f3e6da; --muted: #b29b8c; --border: #443a31;
+  --accent: #e9a673; --accent-ink: #22160f; --accent-text: #e9a673; --accent-soft: #3a2a1f;
+  --ok: #9fd6b5; --bad: #f0a08e; color-scheme: dark;
+}
+:root[data-theme="aurora"] {
+  --bg: #0f1b24; --surface: #162a36; --surface-2: #1e3644; --text: #e4f6f1; --muted: #8fb3ad; --border: #26434f;
+  --accent: #6ee7c0; --accent-ink: #0b1f1a; --accent-text: #6ee7c0; --accent-soft: #1c3d40;
+  --ok: #7fe0b0; --bad: #f29b8e; color-scheme: dark;
+}
+:root[data-theme="mint"] {
+  --bg: #eef7f2; --surface: #ffffff; --surface-2: #e3f1e9; --text: #1f2d27; --muted: #5f7068; --border: #cfe3d7;
+  --accent: #8fd4b0; --accent-ink: #1f2d27; --accent-text: #2a6e52; --accent-soft: #d7eee2;
+  --ok: #2f7a55; --bad: #b4483c; color-scheme: light;
+}
+:root[data-theme="lavender"] {
+  --bg: #f4f1fb; --surface: #ffffff; --surface-2: #ebe6f7; --text: #262037; --muted: #66597f; --border: #dcd4ee;
+  --accent: #b8a6ec; --accent-ink: #262037; --accent-text: #6a50b0; --accent-soft: #e6dff7;
+  --ok: #3f8a5f; --bad: #b8473f; color-scheme: light;
+}
+:root[data-theme="peach"] {
+  --bg: #fdf3ec; --surface: #ffffff; --surface-2: #fbe6d9; --text: #3a2a22; --muted: #7d6558; --border: #f0d7c7;
+  --accent: #f4b08e; --accent-ink: #3a2a22; --accent-text: #954f2b; --accent-soft: #fbe2d3;
+  --ok: #3f8a5f; --bad: #b8473f; color-scheme: light;
+}
+:root[data-theme="sky"] {
+  --bg: #eef6fb; --surface: #ffffff; --surface-2: #e1eff8; --text: #1d2e3a; --muted: #4d6474; --border: #cde2ef;
+  --accent: #8cc4ea; --accent-ink: #1d2e3a; --accent-text: #2b6290; --accent-soft: #d8ebf8;
+  --ok: #2f7a55; --bad: #b4483c; color-scheme: light;
+}
+:root[data-theme="cotton-candy"] {
+  --bg: #fdf0f6; --surface: #ffffff; --surface-2: #f9e1ee; --text: #3b2436; --muted: #7a5d70; --border: #f0d3e2;
+  --accent: #f5a3c7; --accent-ink: #3b2436; --accent-text: #a83b72; --accent-soft: #fbdbe9;
+  --ok: #2f7a55; --bad: #b4483c; color-scheme: light;
+}
+:root[data-theme="butter"] {
+  --bg: #fffbea; --surface: #ffffff; --surface-2: #fbf1c9; --text: #3a3118; --muted: #76693f; --border: #efe2b0;
+  --accent: #f7d674; --accent-ink: #3a3118; --accent-text: #8a6100; --accent-soft: #fcefbb;
+  --ok: #2f7a55; --bad: #b4483c; color-scheme: light;
+}
+:root[data-theme="ocean"] {
+  --bg: #eefaf8; --surface: #ffffff; --surface-2: #dcf3ee; --text: #1c3532; --muted: #557370; --border: #c9e8e1;
+  --accent: #8fdcd0; --accent-ink: #1c3532; --accent-text: #23705c; --accent-soft: #d4efe8;
+  --ok: #2f7a55; --bad: #b4483c; color-scheme: light;
+}
+
+/* ---- Shared mapping: every legacy token the app uses resolves to the theme ---- */
+:root[data-theme] {
+  --font-text: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: Lora, Georgia, "Times New Roman", serif;
+  --bg-grouped: var(--bg);
+  --bg-secondary: var(--bg);
+  --bg-grouped-secondary: var(--surface);
+  --bg-elevated: var(--surface);
+  --bg-tertiary: var(--surface-2);
+  --label: var(--text);
+  --label-secondary: var(--muted);
+  --label-tertiary: color-mix(in srgb, var(--muted) 70%, transparent);
+  --label-quaternary: color-mix(in srgb, var(--muted) 45%, transparent);
+  --separator: var(--border);
+  --separator-opaque: var(--border);
+  --fill: color-mix(in srgb, var(--text) 14%, transparent);
+  --fill-secondary: color-mix(in srgb, var(--text) 11%, transparent);
+  --fill-tertiary: color-mix(in srgb, var(--text) 8%, transparent);
+  --fill-quaternary: color-mix(in srgb, var(--text) 5%, transparent);
+  --accent-tint: var(--accent-soft);
+  --on-accent: var(--accent-ink);
+  --green: var(--ok);
+  --red: var(--bad);
+  --orange: #e0a040;
+  --material-regular: color-mix(in srgb, var(--surface) 88%, transparent);
+  --material-thick: color-mix(in srgb, var(--surface) 94%, transparent);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-2: 0 10px 26px -18px rgb(0 0 0 / 0.35);
+  --shadow-3: 0 24px 60px -20px rgb(0 0 0 / 0.45);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent);
+  --r-xs: 8px; --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 24px;
+  --radius-xs: 8px; --radius-sm: 10px; --radius-md: 14px; --radius-lg: 20px; --radius-xl: 26px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+body { background: var(--bg); color: var(--text); font-family: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+h1, h2, h3, .stat, .hero h1 { font-family: Lora, Georgia, serif; }
+
+/* ---- Typography ---------------------------------------------------------- */
+.page-head h1 { font-family: Lora, Georgia, serif; font-weight: 600; font-size: 30px; letter-spacing: -0.01em; line-height: 1.2; }
+.page-head .sub { font-size: 14px; color: var(--muted); }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; font-weight: 600; color: var(--accent-text); }
+.hero h1 { font-weight: 600; letter-spacing: -0.01em; }
+.hero .lede, .lede { font-family: Lora, Georgia, serif; font-size: 17px; line-height: 1.5; color: var(--muted); }
+.sheet h2 { font-family: Lora, Georgia, serif; font-weight: 600; font-size: 24px; letter-spacing: -0.01em; }
+.stat { font-weight: 600; letter-spacing: -0.01em; }
+.group-title, .section-h { font-family: Lora, Georgia, serif; text-transform: none; letter-spacing: 0; font-size: 19px; color: var(--text); font-weight: 600; }
+
+/* ---- Surfaces ------------------------------------------------------------ */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+  padding: 20px; box-shadow: 0 14px 30px -24px var(--shadow-2);
+}
+.hero { background: var(--surface); border: 1px solid var(--border); border-radius: 26px; }
+.node { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: none; }
+.node.current { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.node.done .num { background: var(--accent-soft); color: var(--accent-text); }
+.node.done .nt { color: var(--text); }
+.node.current .num { background: var(--accent); color: var(--accent-ink); }
+.sheet { background: var(--surface); border-top: 1px solid var(--border); border-radius: 28px 28px 0 0; }
+.sheet .close { background: var(--surface-2); }
+.grab { background: var(--border); }
+.banner { background: var(--accent-soft); color: var(--text); border: 1px solid var(--border); border-radius: 14px; }
+.warn { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--text); border-radius: 14px; }
+.safety { border-left: 3px solid var(--accent); }
+.result { border-radius: 16px; }
+.result.ok { border-left-color: var(--ok); }
+.pill { border-radius: 999px; background: var(--surface-2); color: var(--muted); font-weight: 600; }
+.pill-ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.pill-accent { background: var(--accent-soft); color: var(--accent-text); }
+
+/* ---- Buttons and controls -------------------------------------------------- */
+.btn { border-radius: 14px; font-weight: 600; letter-spacing: .01em; }
+.btn-filled { background: var(--accent); color: var(--accent-ink); }
+.btn-filled:hover { filter: brightness(1.05); }
+.btn-tinted { background: var(--accent-soft); color: var(--accent-text); }
+.btn-plain { color: var(--accent-text); }
+.btn-destructive { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.icon-link, .icon-btn { background: var(--surface-2); border-radius: 50%; color: var(--muted); }
+.segmented { background: var(--surface-2); border-radius: 16px; padding: 4px; }
+.segmented button { border-radius: 12px; color: var(--muted); font-weight: 600; }
+.segmented button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.swatch { background: var(--surface-2); border-radius: 18px; color: var(--muted); }
+.swatch.on { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
+.swatch i { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
+.pain-toggle button { background: var(--surface-2); border-radius: 14px; color: var(--muted); }
+.pain-toggle button.on { background: var(--accent-soft); color: var(--accent-text); }
+.pain-toggle button.on.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+.check input { accent-color: var(--accent); }
+
+/* Native-looking, theme-aware fields */
+input:not([type="checkbox"]), select, textarea {
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: none; font-family: Inter, system-ui, sans-serif; font-size: 15px;
+}
+input:not([type="checkbox"]):focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+select option { background: var(--surface); color: var(--text); }
+.field > span { color: var(--muted); font-weight: 500; }
+
+/* ---- Navigation ---------------------------------------------------------------- */
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.brand { font-family: Lora, Georgia, serif; font-weight: 600; }
+.brand-mark { background: var(--accent); color: var(--accent-ink); border-radius: 12px; }
+.nav-link { color: var(--muted); border-radius: 14px; }
+.nav-link:hover { background: var(--surface-2); }
+.nav-link.on { background: var(--accent-soft); color: var(--accent-text); }
+.tabbar { background: var(--surface); border-top: 1px solid var(--border); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tabbar a { color: var(--muted); }
+.tabbar a.on { color: var(--accent-text); }
+.tabbar a.on [data-icon] svg { stroke: var(--accent-text); }
+
+/* ---- Lists, charts and details ---------------------------------------------------- */
+details.soft > summary { color: var(--accent-text); font-family: Inter, system-ui, sans-serif; font-weight: 600; }
+details.soft > summary::after { color: var(--muted); }
+.bar-col .bar { background: linear-gradient(180deg, var(--accent), var(--accent-text)); border-radius: 12px 12px 6px 6px; }
+.meter { background: var(--surface-2); }
+.meter i { background: var(--accent); }
+.dot b { background: var(--surface-2); color: var(--muted); }
+.dot.today b { box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent-text); }
+.dot.done b { background: var(--ok); color: var(--surface); }
+.ring-card { background: var(--surface); }
+.tier .res strong, .res strong { color: var(--accent-text); }
+.tier-official { border-left-color: var(--ok); }
+.tier-creator { border-left-color: var(--accent); }
+.tier-community { border-left-color: var(--muted); }
+.setting-row { border-top-color: var(--border); }
+.today-head .eyebrow { color: var(--muted); }
+
+/* Gentler, rounder page rhythm */
+main.content { max-width: 760px; }
+.card + .card, .card + .hero { margin-top: 0; }
